@@ -239,6 +239,10 @@ precompile-with-prebuilt:
 precompile:
 	$(SHEN) script scripts/do-build.shen > /dev/null
 
+.PHONY: test-repl-eof
+test-repl-eof: $(exe) $(runtime_artifacts)
+	sh scripts/check-repl-eof.sh ./$(exe)
+
 .PHONY: test-shen
 test-shen: $(exe) $(runtime_artifacts)
 	./$(exe) script scripts/run-shen-tests.shen
@@ -372,7 +376,7 @@ test-clean-parallel-build: chez_kernel
 	./$(exe) --version
 
 .PHONY: test
-test: test-shen test-ppm test-compiler test-native test-native-examples test-namespaces test-byte-strings
+test: test-shen test-ppm test-compiler test-native test-native-examples test-namespaces test-byte-strings test-repl-eof
 
 .PHONY: test-byte-strings
 test-byte-strings: $(exe) $(runtime_artifacts)

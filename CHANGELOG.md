@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The REPL exits at end of input instead of printing `error: empty stream`
+  forever. A program reading `(stinput)` still gets `-1` from `read-byte` and
+  an "empty stream" error from `read`.
+
 ## [0.55] - 2026-11-19
 
 ### Changed
