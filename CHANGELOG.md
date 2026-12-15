@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56] - 2026-12-15
+
 ### Changed
 
 - Upgrade the bundled kernel to Shen 43.9.
@@ -501,7 +503,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Dropped support for Gauche Scheme and Chibi Scheme.
 
-[Unreleased]: https://github.com/tizoc/shen-scheme/compare/v0.55...HEAD
+[Unreleased]: https://github.com/tizoc/shen-scheme/compare/v0.56...HEAD
+[0.56]: https://github.com/tizoc/shen-scheme/compare/v0.55...v0.56
 [0.55]: https://github.com/tizoc/shen-scheme/compare/v0.54...v0.55
 [0.54]: https://github.com/tizoc/shen-scheme/compare/v0.53...v0.54
 [0.53]: https://github.com/tizoc/shen-scheme/compare/v0.52...v0.53
