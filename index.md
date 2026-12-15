@@ -1,6 +1,6 @@
 # Shen/Scheme
 
-[![Shen Version](https://img.shields.io/badge/shen-43.7-blue.svg)](https://github.com/Shen-Language)
+[![Shen Version](https://img.shields.io/badge/shen-43.9-blue.svg)](https://github.com/Shen-Language)
 [![build](https://github.com/tizoc/shen-scheme/workflows/build/badge.svg)](https://github.com/tizoc/shen-scheme/actions?query=workflow%3Abuild)
 
 * [Shen](https://shen-language.github.io/)
@@ -102,12 +102,13 @@ To build on Windows, an environment with curl, 7zip, make, and Visual Studio
 This step is only necessary if cloning from this repository. The release tarballs
 include pre-generated `.scm` files.
 
-Fetch the checksum-verified kernel and configured bootstrap executable,
-precompile the sources, and build:
+Fetch the kernel, bootstrap executable and [shen-compose](https://github.com/tizoc/shen-compose),
+then precompile the sources and build.
 
 ```sh
 make fetch-kernel
 make fetch-prebuilt
+make fetch-compose
 make precompile-with-prebuilt
 make
 ```
@@ -115,6 +116,17 @@ make
 If a working Shen executable is already available, replace the
 `fetch-prebuilt` and `precompile-with-prebuilt` steps with
 `make precompile SHEN=/path/to/working/shen`.
+
+Only precompilation needs shen-compose. To use an installed copy, skip
+`make fetch-compose` and pass `SHEN_COMPOSE=/path/to/shen-compose` to the
+precompile target. The build pins version 0.4.0.
+
+The [kernel layer](src/kernel/manifest.shen) groups overrides by purpose.
+`make compose-overrides` writes only the changed definitions to
+`compiled/overrides.shen`, leaving the downloaded kernel untouched. The
+generator checks each replacement against the kernel KLambda by name and
+arity. [Port additions](src/port.shen) compile separately. Source releases
+include the generated fragment for rebuilding R6RS libraries.
 
 The pinned Linux bootstrap binary is x64. For Linux ARM64, build from the
 source distribution or precompile with a working Shen executable. CI
@@ -218,7 +230,7 @@ The experimental namespaces extension is initialized at startup. Use
 `example.client.answer` calls `example.model.answer`. The extension also supports
 `externals` and scoped `with-externals` vocabulary. Native compilation preserves
 the same name resolution and namespace metadata. See the
-[namespace guide](https://github.com/Shen-Language/shen-sources/blob/shen-43.7/doc/extensions/namespaces.md)
+[namespace guide](https://github.com/Shen-Language/shen-sources/blob/shen-43.9/doc/extensions/namespaces.md)
 for the syntax and [native compilation guide](docs/native-compilation.md) for
 module integration.
 
