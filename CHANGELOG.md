@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Upgrade the bundled kernel to Shen 43.9.
 - Precompile kernel overrides with shen-compose 0.4.0. Source releases
   still build without installing shen-compose.
 
