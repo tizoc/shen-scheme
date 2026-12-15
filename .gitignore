@@ -9,3 +9,7 @@
 /_build
 /_dist
 /local/
+/ShenOSKernel-*/
+/ShenOSKernel-*.tar.gz
+/shen-scheme-v*-*-bin.tar.gz
+/shen-scheme-v*-*-bin.zip

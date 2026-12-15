@@ -7,7 +7,7 @@
 
 (assert-kernel-equal
   "kernel version"
-  "43.7"
+  "43.9"
   (version))
 
 (assert-kernel-equal
@@ -75,3 +75,15 @@
        First (shen.dict-> Dict one 1)
        Second (shen.dict-> Dict two 2)
     (shen.dict-fold (/. _ V Acc (+ V Acc)) Dict 0)))
+
+(assert-kernel-equal
+  "lineread and read preserve byte order across lines and at EOF"
+  [[[+ 12 34] answer] 567]
+  (let File "_build/read-loop-regression.shen"
+       Written (write-to-file File "(+ 12c#10; 34) answerc#10;567")
+       Stream (open File in)
+       Line (lineread Stream)
+       Final (read Stream)
+       Closed (close Stream)
+       Deleted (delete-file File)
+       [Line Final]))

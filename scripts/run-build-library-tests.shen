@@ -52,6 +52,22 @@
 
 (build-library-test.run)
 
+(set *kernel-overrides* [(override-arity [defun example [arg] body])])
+(build-library-test.assert-equal
+  "unrelated kernel definitions survive" true
+  (keep-kernel-defun? [defun other [] body]))
+(build-library-test.assert-contains
+  "an override must preserve the kernel arity"
+  "arity mismatch for kernel override example"
+  (trap-error (keep-kernel-defun? [defun example [] body]) (/. E (error-to-string E))))
+(build-library-test.assert-contains
+  "an override must replace an existing kernel definition"
+  "no kernel definition for override example"
+  (trap-error (check-kernel-overrides (value *kernel-overrides*)) (/. E (error-to-string E))))
+(build-library-test.assert-equal
+  "a matching override consumes exactly one definition" [false []]
+  [(keep-kernel-defun? [defun example [arg] body]) (value *kernel-overrides*)])
+
 (map (/. Expr
        (build-library-test.assert-equal
          "Scheme escapes stay opaque in the shared initializer pass"

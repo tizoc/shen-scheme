@@ -520,7 +520,11 @@ prefer the mode/profile facade above in application code.
 ## Embedding as R6RS libraries
 
 The source generator can produce a public `(shen)` R6RS library instead of the
-launcher program. From a Shen/Scheme checkout:
+launcher program. Run `make fetch-kernel` to populate `kl/` first. A
+precompiled checkout or source release already includes
+`compiled/overrides.shen`. To regenerate it after editing the kernel layer,
+run `make fetch-compose` and `make compose-overrides`. From the project root,
+run the generator with a working Shen/Scheme executable.
 
 ```sh
 mkdir -p _build/embed/shen-scheme
