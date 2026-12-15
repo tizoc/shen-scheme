@@ -60,6 +60,23 @@ endif
 shenversion ?= 43.7
 csversion ?= 10.3.0
 prebuilt_version ?= 0.26
+compose_version = 0.4.0
+compose_platform_macOS_arm64 = macos-arm64
+compose_platform_linux_x86_64 = linux-x86_64-static
+compose_platform_linux_aarch64 = linux-arm64-static
+compose_platform_linux_arm64 = linux-arm64-static
+compose_platform_windows = windows-x86_64
+compose_platform = $(compose_platform_$(os)$(if $(uname_m),_$(uname_m)))
+compose_name = shen-compose-$(compose_version)-$(compose_platform)
+compose_archive = $(compose_name)$(archiveext)
+SHEN_COMPOSE ?= $(build_dir)/$(compose_name)/shen-compose$(binext)
+override_files = sys.shen dict.shen prolog.shen reader.shen writer.shen load.shen toplevel.shen
+override_dir = $(build_dir)/overrides
+
+compose_sha256_linux-arm64-static = 330f0ca0f99e4edf15124d93d9758b4dcae6ef5fdd81eb9cda76d0e2c5b75e11
+compose_sha256_linux-x86_64-static = 6ddfd5da8b1f85eb0be7afea961d8cd45c3eef349fc5bd942ab9ba3d22405199
+compose_sha256_macos-arm64 = 93e6fa216d170ecf7b93f2bd5bb18beda985afc3562f31d5dd081e164dc322d4
+compose_sha256_windows-x86_64 = d2ef2416dd02c4d76784d28b711b5e5475a9b88dc9f8a18e5b66c52898367d43
 
 chez_sha256_10.3.0 = d237d9874c6e8b0ccf7758daa8286a6e825528b13ce3b2bca56eb1f73cddbc2c
 kernel_sha256_41.2 = d2182d70453d3e93d13bc20f763efdc18cdb23b481f41afb9943f5e9a0798f61
@@ -231,12 +248,31 @@ fetch-prebuilt:
 	sh scripts/verify-sha256.sh "$(prebuilt_sha256)" "$(prebuilt_archive)"
 	$(uncompress) $(prebuilt_archive) $(uncompressToFlag)$(build_dir)
 
+.PHONY: fetch-compose
+fetch-compose:
+	$(if $(compose_sha256_$(compose_platform)),,$(error no shen-compose binary for this host; set SHEN_COMPOSE when precompiling))
+	mkdir -p $(build_dir)
+	$(CURL) $(CURL_FLAGS) --output "$(build_dir)/$(compose_archive)" 'https://github.com/tizoc/shen-compose/releases/download/v$(compose_version)/$(compose_archive)'
+	sh scripts/verify-sha256.sh "$(compose_sha256_$(compose_platform))" "$(build_dir)/$(compose_archive)"
+	$(uncompress) "$(build_dir)/$(compose_archive)" $(uncompressToFlag)$(build_dir)
+
+# Keep the combined fragment for the R6RS library generator, including
+# on platforms that build from the precompiled source archive.
+.PHONY: compose-overrides
+compose-overrides:
+	@command -v "$(SHEN_COMPOSE)" > /dev/null || { echo "run make fetch-compose or set SHEN_COMPOSE"; exit 1; }
+	mkdir -p $(override_dir) $(compiled_dir)
+	"$(SHEN_COMPOSE)" --source ShenOSKernel-$(shenversion)/sources \
+	  $(foreach file,$(override_files),--file $(file)) \
+	  --layer src/kernel --output $(override_dir) --only-changed --reindent
+	cat $(addprefix $(override_dir)/,$(override_files)) > $(compiled_dir)/overrides.shen
+
 .PHONY: precompile-with-prebuilt
-precompile-with-prebuilt:
+precompile-with-prebuilt: compose-overrides
 	$(build_dir)$(S)shen-scheme-v$(prebuilt_version)-$(os)-bin$(S)bin$(S)shen-scheme$(binext) script scripts/do-build.shen > /dev/null
 
 .PHONY: precompile
-precompile:
+precompile: compose-overrides
 	$(SHEN) script scripts/do-build.shen > /dev/null
 
 .PHONY: test-repl-eof
@@ -428,7 +464,7 @@ install: $(exe) $(runtime_artifacts)
 source-release:
 	mkdir -p _dist
 	git archive --format=tar --prefix="$(archive_name)/" $(git_tag) | (cd _dist && tar xf -)
-	cp $(compiled_dir)/*.scm "_dist/$(archive_name)/compiled/"
+	cp $(compiled_dir)/*.scm $(compiled_dir)/overrides.shen "_dist/$(archive_name)/compiled/"
 	cp shen-scheme.scm "_dist/$(archive_name)/shen-scheme.scm"
 	cp $(runtime_src) "_dist/$(archive_name)/$(runtime_src)"
 	rm -rf "_dist/$(archive_name)/".git*

@@ -81,6 +81,7 @@
 
 (set *shen-scheme-files*
       ["overrides"
+       "port"
        "shen-scheme-extensions"
        "compiler"
        "native-source"
@@ -112,21 +113,25 @@
   F Acc [X | Xs] -> (filter-h F [X | Acc] Xs) where (F X)
   F Acc [_ | Xs] -> (filter-h F Acc Xs))
 
-\* Function overrides are defined in "overrides.shen".
-   To avoid duplicate declarations, such overrides
-   are registered and the original definitions are
-   removed from the generated code. *\
+\\ The bootstrap host expands packages and foreign calls. Match the names
+\\ it actually compiled, and consume each replacement once in the kernel.
+(set *kernel-overrides* [])
 
-(define register-override
-  [define Name | Rules] -> (put Name overidden true))
+(define override-arity
+  [defun Name Args _] -> [Name | (length Args)])
 
-(define load-overrides
-  -> (for-each (function register-override)
-               (read-file "src/overrides.shen")))
+(define keep-kernel-defun?
+  [defun Name Args _]
+  -> (let Overrides (value *kernel-overrides*)
+          Entry (assoc Name Overrides)
+       (cases (empty? Entry) true
+              (not (= (length Args) (tl Entry)))
+              (error "arity mismatch for kernel override ~A" Name)
+              true (do (set *kernel-overrides* (remove Entry Overrides)) false))))
 
-(define overidden?
-  [defun Name | _] -> (trap-error (get Name overidden) (/. E false))
-  _ -> false)
+(define check-kernel-overrides
+  [] -> done
+  [[Name | _] | _] -> (error "no kernel definition for override ~A" Name))
 
 \* R6RS libraries require an explicit list of exported functions
    (there is no "export all"), which means the names of all
@@ -236,10 +241,10 @@
   -> (let O (output "Compiling ~R...~%" From)
           Out (open To out)
           Kl (read-file-unprocessed From)
-          Defuns (build.filter
-                   (/. X (and (defun? X) (not (overidden? X))))
-                   Kl)
-          LastDefuns (keep-last-defuns Defuns)
+          Defuns (keep-last-defuns (build.filter (fn defun?) Kl))
+          LastDefuns (if (empty? (value *kernel-overrides*))
+                         Defuns
+                         (build.filter (fn keep-kernel-defun?) Defuns))
           Exports (map (function register-export) LastDefuns)
           Init (store-init-code (build.filter
                                   (/. X (and (cons? X) (not (defun? X))))
@@ -263,11 +268,15 @@
       | (arity-registrations Rest)]
   [_ | Rest] -> (arity-registrations Rest))
 
+(define port-source
+  "overrides" -> "compiled/overrides.shen"
+  File -> (@s "src/" File ".shen"))
+
 (define register-port-source-arities
   [] -> []
   [File | Rest]
   -> (do (register-source-arities
-          (read-file (@s "src/" File ".shen")))
+          (read-file (port-source File)))
          (register-port-source-arities Rest)))
 
 (define compile-shen-file
@@ -293,26 +302,22 @@
   As Filename
   -> (do (register-port-source-arities
           (value *shen-scheme-files*))
-         (compile-shen-file "src/compiler.shen" "kl/compiler.kl")
-         \\(compile-shen-file "src/factorize-patterns.shen" "kl/factorize-patterns.kl")
-         (compile-shen-file "src/overrides.shen" "kl/overrides.kl")
-         (compile-shen-file "src/native-source.shen" "kl/native-source.kl")
-         (compile-shen-file "src/native-codegen.shen" "kl/native-codegen.kl")
-         (compile-shen-file "src/native-modules.shen" "kl/native-modules.kl")
-         (compile-shen-file "src/native-app.shen" "kl/native-app.kl")
-         (compile-shen-file "src/native-compiler.shen" "kl/native-compiler.kl")
-         (compile-shen-file "src/shen-scheme-extensions.shen" "kl/shen-scheme-extensions.kl")
+         (for-each (/. F (compile-shen-file (port-source F) (@s "kl/" F ".kl")))
+                   (value *shen-scheme-files*))
          (for-each (/. F (compile-kl-file
                           (shen-scheme-license)
                           (@s "kl/" F ".kl")
                           (@s "compiled/" F ".scm")))
                    (value *shen-scheme-files*))
-         (load-overrides)
+         (set *kernel-overrides*
+              (map (fn override-arity)
+                   (build.filter (fn defun?) (read-file-unprocessed "kl/overrides.kl"))))
          (for-each (/. F (compile-kl-file
                           (shen-license)
                           (@s "kl/" F ".kl")
                           (@s "compiled/" F ".scm")))
                    (value *shen-files*))
+         (check-kernel-overrides (value *kernel-overrides*))
          (compile-init-code)
          (compile-shen-as As Filename)
          done))
@@ -418,6 +423,7 @@
 (include c#34;src/primitives.scmc#34;)
 
 (include c#34;compiled/overrides.scmc#34;)
+(include c#34;compiled/port.scmc#34;)
 (include c#34;compiled/shen-scheme-extensions.scmc#34;)
 
 (include c#34;compiled/compiler.scmc#34;)

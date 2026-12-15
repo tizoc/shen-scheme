@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Precompile kernel overrides with shen-compose 0.4.0. Source releases
+  still build without installing shen-compose.
+
 ### Fixed
 
 - The REPL exits at end of input instead of printing `error: empty stream`
